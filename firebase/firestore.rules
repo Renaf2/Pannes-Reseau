@@ -1,0 +1,32 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /signalements/{id} {
+      allow get, delete: if false;
+      allow list: if request.auth != null && request.query.limit <= 200;
+      allow create: if valide(id);
+      // un même appareil ne peut renouveler un signalement qu'après 15 minutes
+      allow update: if valide(id)
+        && request.time > resource.data.recu + duration.value(15, 'm');
+    }
+
+    function valide(id) {
+      let d = request.resource.data;
+      return request.auth != null
+        // un seul document par appareil, opérateur et réseau : répéter ne pèse pas plus
+        && id == request.auth.uid + '_' + d.operateur + '_' + d.service
+        && d.keys().hasOnly(['operateur', 'service', 'departement', 'type', 'source', 'observe', 'recu'])
+        && d.keys().hasAll(['operateur', 'service', 'departement', 'type', 'source', 'observe', 'recu'])
+        && d.operateur in ['Orange', 'SFR', 'Bouygues Telecom', 'Free', 'Autre']
+        && d.service in ['mobile', 'fixe']
+        && d.type in ['coupure', 'lenteur']
+        && d.source in ['utilisateur', 'verifie', 'test_auto']
+        && d.departement is string
+        && d.departement.matches('0[1-9]|1[0-9]|2[AB1-9]|[3-8][0-9]|9[0-5]|97[1-6]')
+        && d.recu == request.time
+        && d.observe is timestamp
+        && d.observe > request.time - duration.value(7, 'd')
+        && d.observe < request.time + duration.value(1, 'd');
+    }
+  }
+}

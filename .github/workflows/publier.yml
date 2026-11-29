@@ -1,0 +1,23 @@
+name: Publier les données
+on:
+  schedule: [{ cron: "7,37 * * * *" }]
+  workflow_dispatch:
+permissions: { contents: read, pages: write, id-token: write }
+concurrency: { group: pages, cancel-in-progress: false }
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    environment: { name: github-pages, url: "${{ steps.pages.outputs.page_url }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4   # conserve l'historique d'une exécution à l'autre
+        with:
+          path: collecte/donnees
+          key: historique-${{ github.run_id }}
+          restore-keys: historique-
+      - run: python3 -m pannes publier site
+        working-directory: collecte
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: collecte/site }
+      - id: pages
+        uses: actions/deploy-pages@v4

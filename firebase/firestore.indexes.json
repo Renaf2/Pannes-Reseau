@@ -1,0 +1,13 @@
+{
+  "indexes": [
+    {
+      "collectionGroup": "signalements",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "departement", "order": "ASCENDING" },
+        { "fieldPath": "recu", "order": "DESCENDING" }
+      ]
+    }
+  ],
+  "fieldOverrides": []
+}
